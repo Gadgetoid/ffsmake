@@ -12,7 +12,7 @@
 #include "ffconf-micropython.h"
 
 #define DEFAULT_SECTOR_SIZE 4096
-#define DEFAULT_SECTOR_COUNT 512
+#define DEFAULT_SECTOR_COUNT (512 - 64)  // 2MB minus 64k LittleFS region
 #define MAX(a,b) ((a) > (b) ? (a) : (b))
 
 #define MB 1024.0f / 1024.0f
