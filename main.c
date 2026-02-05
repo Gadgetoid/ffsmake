@@ -38,6 +38,7 @@ static struct argp_option options[] = {
     { "force", 'f', 0, 0, "Force overwrite an existing file."},
     { "quiet", 'q', 0, 0, "No shouty output."},
     { "debug", 'D', 0, 0, "Very shouty output."},
+    { "label", 'l', "FILE", OPTION_ARG_OPTIONAL, "Filesystem label."},
     { 0 }
 };
 
@@ -52,6 +53,7 @@ struct arguments
   bool debug;
   DWORD sector_count;
   WORD sector_size;
+  char *label;
 };
 
 static error_t parse_opt(int key, char *arg, struct argp_state *state) {
@@ -76,6 +78,11 @@ static error_t parse_opt(int key, char *arg, struct argp_state *state) {
     case 'f': arguments->force = true; break;
     case 'q': arguments->verbose = false; break;
     case 'D': arguments->debug = true; break;
+    case 'l': arguments->label = arg; 
+        if (arguments->label == NULL){
+            argp_error(state, "label must not be null, did you forget --label=value or -lvalue?");
+        }
+    break;
     case ARGP_KEY_ARG:
         arguments->args[state->arg_num] = arg;
         return 0;
@@ -247,6 +254,7 @@ int main(int argc, char *argv[]) {
     args.truncate = true;
     args.sector_count = DEFAULT_SECTOR_COUNT;
     args.sector_size = DEFAULT_SECTOR_SIZE;
+    args.label = "FAT";
     argp_parse(&argp, argc, argv, 0, 0, &args);
 
     VERBOSE("ffsmake 💾 -> 🐍\n");
@@ -272,6 +280,15 @@ int main(int argc, char *argv[]) {
     if (fr != FR_OK) {
         VERBOSE("- Error %d\n", fr);
         if (!args.verbose) fprintf(stderr, "⚠️    Failed to create filesystem!");
+        return 1;
+    }
+    VERBOSE("- OK ✨\n");
+
+    VERBOSE("\nSetting label to %s...\n", args.label);
+    fr = f_setlabel(&fs, args.label);
+    if (fr != FR_OK) {
+        VERBOSE("- Error %d\n", fr);
+        if (!args.verbose) fprintf(stderr, "⚠️    Failed to set filesystem label! ('%s')", args.label);
         return 1;
     }
     VERBOSE("- OK ✨\n");
